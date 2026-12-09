@@ -49,7 +49,8 @@ for f in .meli_tokens.json amazon_credentials.json .env.meli; do
   fi
 done
 
-# 3) Backup código limpio (sin secretos ni runtime). --ignore-failed-read solo
+# 3) Backup código limpio (sin secretos, runtime ni las copias manuales de backups/,
+#    que pesan 2 GB cada una y ya suben a la nube con restic). --ignore-failed-read solo
 #    lo entiende GNU tar; en bsdtar (macOS) se omite para poder probar local.
 TAR_OPTS=()
 if tar --help 2>/dev/null | grep -q -- "--ignore-failed-read"; then
@@ -59,6 +60,7 @@ CODE_FILE="$BACKUP_PATH/bridge_CODE_$DATE.tar.gz"
 tar -czf "$CODE_FILE" "${TAR_OPTS[@]}" \
   --exclude "$BRIDGE_NAME/redis" \
   --exclude "$BRIDGE_NAME/data" \
+  --exclude "$BRIDGE_NAME/backups" \
   --exclude "$BRIDGE_NAME/.env*" \
   --exclude '**/.env*' \
   --exclude '.git' \

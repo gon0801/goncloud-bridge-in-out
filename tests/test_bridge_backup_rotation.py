@@ -111,3 +111,26 @@ def test_el_numero_de_copias_se_cambia_por_entorno(tmp_path):
     for prefijo in PREFIJOS:
         quedan = _entradas(backups, prefijo)
         assert len(quedan) == 5, f"{prefijo}: quedan {quedan}"
+
+
+def test_el_tar_de_codigo_no_mete_las_copias_manuales(tmp_path):
+    """`backups/` guarda copias de la base antes de cambios (2 GB cada una).
+
+    Entraban al `bridge_CODE_*.tar.gz` diario: en dic-2026 cada tar pesaba
+    4.9 GB por 17 copias manuales, x3 locales y otra vez en restic.
+    """
+    bridge, backups = _preparar(tmp_path)
+    (bridge / "app").mkdir()
+    (bridge / "app" / "main.py").write_text("print(1)\n", encoding="utf-8")
+    (bridge / "backups").mkdir()
+    (bridge / "backups" / "bridge_db_pre-cambio.db").write_text("copia\n", encoding="utf-8")
+
+    r = _correr(bridge, backups)
+    assert r.returncode == 0, r.stderr
+
+    tar = max(backups.glob("bridge_CODE_*.tar.gz"), key=lambda p: p.stat().st_mtime)
+    nombres = subprocess.run(
+        ["tar", "-tzf", str(tar)], check=True, capture_output=True, text=True
+    ).stdout.split()
+    assert "bridge/app/main.py" in nombres
+    assert not [n for n in nombres if n.startswith("bridge/backups")]
